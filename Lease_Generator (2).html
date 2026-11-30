@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lease Generator</title>
+<style>
+/*
+VOICE: calm office tool, plain and dependable.
+IDEA: a lease on a desk with the fill-in sheet beside it.
+PICTURE: the live lease itself, updating as you type.
+COLOUR and TYPE: white paper on a soft grey desk, one deep-green accent; system sans for the form, Calibri-style for the lease.
+LAYOUT: form column left, paper preview right; stacks below 900px.
+*/
+:root{color-scheme:light dark;--desk:light-dark(#eef0ee,#151917);--card:light-dark(#fff,#1f2522);--ink:light-dark(#1d2320,#e7ece9);--muted:light-dark(#5d6762,#9aa5a0);--line:light-dark(#cfd5d1,#36403b);--accent:light-dark(#1f5f46,#6fc7a1);--onacc:light-dark(#fff,#0d1a14);--soft:light-dark(#f3f7f5,#26302b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:24px;padding:24px max(2vw,12px);max-width:1400px;margin:0 auto}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;align-self:start;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+@media(max-width:900px){.panel{position:static;max-height:none}}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+fieldset{border:0;border-top:1px solid var(--line);padding:14px 0 4px;margin:0}
+legend{font-weight:600;font-size:13px;color:var(--accent);padding-right:8px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
+input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.checks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
+.checks label,.radio label{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:0;min-height:36px}
+.checks input,.radio input{width:18px;height:18px;accent-color:var(--accent)}
+.sum{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px}
+.sum div{display:flex;justify-content:space-between;gap:8px}
+.sum span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum .tot{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.hint{font-size:12px;color:var(--muted);margin-top:3px}
+.actions{position:sticky;bottom:-20px;background:var(--card);padding:12px 0 4px;margin-top:12px;border-top:1px solid var(--line)}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:12px 16px;width:100%;background:var(--accent);color:var(--onacc);cursor:pointer;min-height:44px}
+button:disabled{opacity:.6;cursor:progress}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-top:8px}
+.status{font-size:13px;margin-top:8px;min-height:1.2em}
+.status.warn{color:light-dark(#8a5a00,#f0c060)}.status.ok{color:var(--accent)}
+.paper{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.08);max-width:8.5in;width:100%;margin:0 auto;padding:clamp(20px,6vw,.8in) clamp(16px,6vw,.85in);font:11pt/1.45 Calibri,Carlito,"Segoe UI",Arial,sans-serif;color-scheme:light}
+.paper .c{text-align:center;margin:0}
+.paper .big{font-size:14pt;font-weight:700;text-decoration:underline}
+.paper .mid{font-size:13pt;margin:2px 0 18px}
+.paper h3{font-size:12pt;margin:14px 0 4px}
+.paper p{margin:0 0 8px;text-align:justify}
+.paper table{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:10.5pt}
+.paper td,.paper th{border:1px solid #999;padding:4px 7px;text-align:left;vertical-align:top}
+.paper th{background:#eee}
+.paper td.n{text-align:right;white-space:nowrap}
+.miss{background:#fff3a3;padding:0 2px}
+.sig{display:grid;grid-template-columns:3fr 1.4fr;gap:6px 28px;margin-top:8px}
+.sig div{border-top:1px solid #000;padding-top:2px;font-size:10pt;margin-top:30px}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="app">
+<form class="panel" id="f" autocomplete="off">
+  <h1>Lease Generator</h1>
+  <p class="sub">Fill this in and the lease updates as you type. Then download the PDF and send it for signatures.</p>
+
+  <fieldset><legend>Property &amp; dates</legend>
+    <label for="prop">Property</label>
+    <select id="prop">
+      <option value="">Choose a property…</option>
+      <option>2314 Scott St, Hollywood, FL 33020</option>
+      <option>3604 SW 15th St, Unit A, Fort Lauderdale, FL 33312</option>
+      <option>3604 SW 15th St, Unit B, Fort Lauderdale, FL 33312</option>
+    </select>
+    <div class="row">
+      <div><label for="start">Lease start</label><input type="date" id="start"></div>
+      <div><label for="end">Lease end</label><input type="date" id="end"></div>
+    </div>
+    <div class="hint">End date fills in automatically (1 year). You can change it.</div>
+    <label for="signed">Agreement date</label><input type="date" id="signed">
+  </fieldset>
+
+  <fieldset><legend>Money</legend>
+    <label for="rent">Monthly rent ($)</label><input type="number" id="rent" min="0" step="1" inputmode="decimal" placeholder="e.g. 1800">
+    <div class="row">
+      <div><label for="dep">Security deposit ($)</label><input type="number" id="dep" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="term">Early termination fee ($)</label><input type="number" id="term" min="0" step="1" inputmode="decimal"></div>
+    </div>
+    <div class="hint">Deposit matches the rent and the termination fee is rent + $1,000 unless you type your own.</div>
+    <div class="sum" id="sum"></div>
+  </fieldset>
+
+  <fieldset><legend>Utilities included in rent</legend>
+    <div class="checks" id="utils"></div>
+    <div class="hint">Anything not checked is the tenant's responsibility.</div>
+  </fieldset>
+
+  <fieldset><legend>Tenants</legend>
+    <label for="t1">Tenant 1 full name</label><input type="text" id="t1">
+    <div class="row">
+      <div><label for="t1e">Email</label><input type="email" id="t1e"></div>
+      <div><label for="t1p">Phone</label><input type="tel" id="t1p"></div>
+    </div>
+    <label for="t2">Tenant 2 full name (optional)</label><input type="text" id="t2">
+    <div class="row">
+      <div><label for="t2e">Email</label><input type="email" id="t2e"></div>
+      <div><label for="t2p">Phone</label><input type="tel" id="t2p"></div>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Other occupants (optional)</legend>
+    <div id="occ"></div>
+  </fieldset>
+
+  <fieldset><legend>Property details</legend>
+    <div class="radio">
+      <label><input type="radio" name="lead" value="after" checked> Built in 1978 or later</label>
+      <label><input type="radio" name="lead" value="before"> Built before 1978 (lead paint form needed)</label>
+    </div>
+    <label for="co">Company name (optional)</label><input type="text" id="co" placeholder="Leave blank to use Gilbert Valdez">
+  </fieldset>
+
+  <div class="actions">
+    <button type="button" id="dl">Download PDF</button>
+    <button type="button" class="secondary" id="reset">Start a new lease</button>
+    <div class="status" id="status" role="status"></div>
+  </div>
+</form>
+
+<div>
+  <main class="paper" id="doc"></main>
+  <p class="note">Preview. The downloaded PDF adds page numbers and a tenant-initials line on every page.</p>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
+<script>
+{
+const LANDLORD = 'GILBERT VALDEZ', PHONE = '(954) 531-8691', EMAIL = 'gilbertgvg7@comcast.net';
+const UTILS = ['Water','Gas','Electricity','Pest control','Sewage','Garbage','Parking','Lawn care'];
+const CLAUSES = [
+  ['Noise/Disturbances','The property shall be used by TENANT as a residence only. TENANT shall not engage in any business, or in any unsafe activity that may increase the chance of damage to the property. TENANT agrees not to cause any disturbance of the peace or to allow any of their guests or invitees to cause any disturbance. In addition, TENANT agrees not to allow any waste of utilities or any loitering on the premises by any of their guests or members of their household.'],
+  ['Trash','TENANT agrees to keep all common areas free and clear of all articles or materials belonging to them, and to place and cover all trash in the proper receptacles designated and provided by LANDLORD.'],
+  ['Right of Entry','TENANT agrees to allow entry by LANDLORD or his designated workmen to perform an inspection upon receiving at least 24 hours’ notice in writing. Additionally, if any work needs to be performed in the rental unit by LANDLORD or his agents, TENANT agrees to allow the workmen to perform the required tasks and to cooperate fully with them.'],
+  ['Pets',['TENANT understands that NO PETS will be allowed unless permission is obtained in writing from LANDLORD.','In the event TENANT obtains a pet that is not authorized under this lease, the security deposit will be forfeited and not refunded.','TENANT is responsible for always keeping all animals securely on a leash and under their control. No animal shall be left unattended in any outdoor area, screened patio, backyard, garage, or any other enclosure or non-enclosure unless accompanied by and in complete control of its owner.','LANDLORD is not responsible for maintaining any areas, inside or outside, including fences, doors, porches, or enclosed areas, that may harbor a pet. TENANT is solely responsible for maintaining these areas in good working condition so that pets stay under the control of their owner at all times.','TENANT shall maintain proper insurance on all animals kept in the home.']],
+  ['Parking','TENANT will be allowed to use assigned parking. No repair work, painting, or body work will be conducted on the property. No unregistered vehicles may occupy a parking space on the property. Any vehicle leaking oil will not be allowed to park on the premises. No washing cars on the property.'],
+  ['Plumbing','TENANT shall be responsible for unclogging and/or repairing any plumbing fixtures that have been stopped up or damaged in the dwelling. TENANT may also be held responsible for damage to other fixtures caused by such blockages or damage.'],
+  ['Changes to Dwelling','TENANT agrees not to install antennas, change light fixtures, change locks, paint the dwelling, change or remove appliances, rugs, or flooring, or perform or hire anyone to perform any other structural changes to the dwelling without the written consent of LANDLORD.'],
+  ['Signs','No signs may be posted in any location visible to the public.'],
+  ['Property Condition','TENANT has inspected the property and agrees that it is in good order and condition.'],
+  ['Guests','TENANT may have a maximum of 1 house guest at a time. A guest may stay for a maximum of 5 days. TENANT must notify LANDLORD in advance if a guest will stay more than 5 nights, consecutive or nonconsecutive, in a calendar year. If a guest stays longer than 5 days, a $10.00 fee will be charged for each day the guest is present.'],
+  ['Renter’s Insurance','TENANT agrees to maintain their own renter’s insurance and to hold LANDLORD free of liability for the loss of any personal property or vehicle.'],
+  ['Termination','When the lease term expires, a new lease must be signed by both parties to continue on a lease basis. If no new lease is signed, TENANT will remain at the dwelling on a month-to-month basis, and either party may end the month-to-month tenancy with thirty (30) days’ written notice. Once the intent to vacate has been expressed, LANDLORD will have full access to the unit between 9:00 a.m. and 6:00 p.m. to show it to prospective tenants. Failure to give such access will result in forfeiture of the security deposit.'],
+  ['To Take Possession','If damage to the premises, partial or total, or any other reason makes it impossible for LANDLORD to allow occupancy of the dwelling, all money received by LANDLORD, including rent and security deposits paid in advance, shall be returned in full to TENANT. Neither party shall have any further liability to the other.'],
+  ['Abandonment of Premises','If rent is unpaid for 14 days or more, and TENANT is also absent from the premises for that same 14-day period, a notice will be served to TENANT. If TENANT does not respond within the time allowed by Florida law, the rental unit will be considered abandoned.'],
+  ['Waiver of Rights','If LANDLORD accepts rent late, this does not waive LANDLORD’s right to bring an eviction action. If either party fails to enforce any part of this agreement, this does not waive that party’s right to enforce it later.'],
+  ['Enforceability of Agreement','If any provision of this agreement is held invalid under state or local law or for any other reason, this will not invalidate any other part of this agreement. All other provisions remain binding on both parties.'],
+  ['Legal Fees','In any legal action to collect rent or damages, for eviction, or otherwise to enforce this agreement, the prevailing party may recover reasonable attorney’s fees and court costs from the non-prevailing party.'],
+  ['Serving Notices','Notices may be served on either party in person, by first-class mail to that party’s current mailing address, or by email to the email address listed in this agreement. By signing, TENANT agrees to receive notices by email. Delivery does not require either party to be present.'],
+  ['Personal Property','LANDLORD is not responsible for TENANT’s personal property, and TENANT will not hold LANDLORD responsible for theft or vandalism that may occur during the tenancy. After TENANT vacates, any personal property left behind will be held for no longer than 14 days, after which it will be disposed of at LANDLORD’s discretion.'],
+  ['Complete Agreement','This agreement, together with any attachments referenced in it, is the complete agreement between the parties, and any oral or written representations made outside of it are subject to it. TENANT acknowledges that this agreement is binding in a court of law and that TENANT may have it reviewed by legal counsel before signing. If TENANT chooses to sign without such review, TENANT confirms having read this agreement fully and agrees with all of its provisions. TENANT shall receive a copy of the signed agreement.'],
+  ['Rules and Regulations','TENANT agrees to comply with all rules and regulations. Failure to comply may result in fines, for which TENANT will be responsible, and may also be grounds for eviction.'],
+  ];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const parseD = v => { if (!v) return null; const [y,m,d] = v.split('-').map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fmtD = v => { const d = parseD(v); return d ? `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : ''; };
+const money = n => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const val = id => $(id).value.trim();
+const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
+const listJoin = a => a.length < 2 ? a.join('') : a.slice(0,-1).join(', ') + ' and ' + a[a.length-1];
+
+// runs: plain string, or {b:text} bold, or {m:label} missing placeholder
+const B = (v, label) => v ? {b: v} : {m: label};
+const BM = (n, label) => n == null ? {m: label} : {b: money(n)};
+
+$('utils').innerHTML = UTILS.map((u,i) => `<label><input type="checkbox" data-u="${i}"> ${u}</label>`).join('');
+$('occ').innerHTML = [1,2,3,4].map(i => `<div class="row"><div><label for="o${i}">Occupant ${i}</label><input type="text" id="o${i}"></div><div><label for="r${i}">Relationship</label><input type="text" id="r${i}"></div></div>`).join('');
+
+let depTouched = false, termTouched = false, endTouched = false;
+$('dep').addEventListener('input', () => depTouched = $('dep').value !== '');
+$('term').addEventListener('input', () => termTouched = $('term').value !== '');
+$('end').addEventListener('input', () => endTouched = $('end').value !== '');
+$('rent').addEventListener('input', () => {
+  const r = num('rent');
+  if (!depTouched) $('dep').value = r ?? '';
+  if (!termTouched) $('term').value = r == null ? '' : r + 1000;
+});
+$('start').addEventListener('input', () => {
+  const d = parseD($('start').value);
+  if (d && !endTouched) $('end').value = iso(new Date(d.getFullYear()+1, d.getMonth(), d.getDate()-1));
+});
+$('signed').value = iso(new Date());
+
+function read() {
+  const rent = num('rent'), dep = num('dep'), term = num('term');
+  const util = [...document.querySelectorAll('[data-u]')].map(c => c.checked);
+  return {
+    rent, dep, term, due: rent != null && dep != null ? rent*2 + dep : null,
+    t1: val('t1'), t2: val('t2'), co: val('co'), prop: val('prop'),
+    start: $('start').value, end: $('end').value, signed: $('signed').value,
+    inc: UTILS.filter((u,i) => util[i]), exc: UTILS.filter((u,i) => !util[i]),
+    lead: document.querySelector('[name=lead]:checked').value,
+    occ: [1,2,3,4].map(i => [val('o'+i), val('r'+i)]).filter(o => o[0]),
+    t1e: val('t1e'), t1p: val('t1p'), t2e: val('t2e'), t2p: val('t2p'),
+  };
+}
+
+// The lease as a list of blocks, rendered both to the preview and to the PDF
+function lease(d) {
+  const out = []; let n = 0;
+  const h = t => out.push({k:'h', text: `${++n}.  ${t}`});
+  const p = (...runs) => out.push({k:'p', runs});
+  const tbl = (head, rows, widths, right = []) => out.push({k:'t', head, rows, widths, right});
+
+  out.push({k:'c', cls:'big', text: d.co ? d.co.toUpperCase() : LANDLORD});
+  out.push({k:'c', text: `${PHONE}  |  ${EMAIL}`});
+  out.push({k:'c', cls:'mid', text: 'Rental Lease Agreement'});
+
+  const tenants = d.t2 ? [B(d.t1,'Tenant 1 name'), ' and ', {b:d.t2}] : [B(d.t1,'Tenant name')];
+  p('This agreement is entered into on ', B(fmtD(d.signed),'Agreement date'), ' by and between ', {b:LANDLORD},
+    ', referred to as LANDLORD, and ', ...tenants, `, ${d.t2?'together ':''}referred to as TENANT, who agree as follows:`);
+  p('LANDLORD agrees to rent the following property to TENANT under the terms and conditions stated in this contract.');
+  p('The property located at ', B(d.prop,'Property address'), ' is leased for a period of 1 year. The term begins on ',
+    B(fmtD(d.start),'Start date'), ' and ends on ', B(fmtD(d.end),'End date'),
+    '. It is the TENANT’s responsibility to see that the LANDLORD receives the rent by the due date each month.');
+  p('The following person(s) will occupy the property in addition to the TENANT(s) named above. These will be the only people allowed to reside in the property. Each additional approved occupant will increase the monthly rent by $25.00 per occupant.');
+  tbl(['#','Name of Occupant','Relationship to Tenant'],
+    d.occ.length ? d.occ.map((o,i) => [String(i+1), o[0], o[1]]) : [['', 'None (tenant(s) only)', '']], [24,'*','*']);
+
+  h('Monthly Rent');
+  p('Rent is ', BM(d.rent,'Monthly rent'), ' per month, for a total of ', BM(d.rent==null?null:d.rent*12,'Total'),
+    ' over the 1-year term. Rent is due on the 1st of each month, in advance. ',
+    {b:`Checks should be made payable to ${LANDLORD} and paid in person or direct deposited into the LANDLORD’s designated bank account.`});
+
+  h('Move-In Payment Due at Signing');
+  p('The following amounts are due in full when this agreement is signed. Keys will be released once the full move-in payment has been received.');
+  tbl(['Item','Amount'], [
+    ['First month’s rent', [BM(d.rent,'Rent')]],
+    ['Last month’s rent (advance rent)', [BM(d.rent,'Rent')]],
+    ['Security deposit', [BM(d.dep,'Deposit')]],
+    [[{b:'Total due at signing'}], [BM(d.due,'Total')]],
+  ], ['*',120], [1]);
+  p('The last month’s rent will be applied to the final month of the lease term. It is not part of the security deposit.');
+
+  h('Utilities');
+  if (d.inc.length) p('LANDLORD will provide the following utilities as part of the monthly rent: ', {b: listJoin(d.inc)}, '.');
+  else p('No utilities are included in the monthly rent.');
+  p('TENANT is responsible for setting up and paying for all other utilities and services', d.exc.length ? [', including '] : '', d.exc.length ? {b: listJoin(d.exc)} : '', '.');
+
+  h('Security Deposit');
+  p('TENANT shall pay a security deposit of ', BM(d.dep,'Deposit'), ' at signing. The deposit will be held for the duration of this agreement and may not be applied toward rent.');
+  p('As required by Section 83.49(3), Florida Statutes, after TENANT vacates and this agreement ends, LANDLORD will either (a) return the full deposit within 15 days, or (b) within 30 days, give TENANT written notice by certified mail or by email of LANDLORD’s intent to impose a claim on the deposit and the reason for it. TENANT must give LANDLORD a forwarding address in writing when moving out.');
+
+  h('Late Fees');
+  p('TENANT will be charged a late fee of ', {b:'$50.00'}, ' if rent is not received by the 3rd of the month, plus an additional ', {b:'$5.00 per day'}, ' for each day after that until rent is paid.');
+
+  h('Guideline for Annual Rent Increases on Renewal');
+  p('If this lease is renewed, the monthly rent is expected to increase as follows. These increases are due to anticipated increases in property taxes on the property.');
+  tbl(['Renewal','Monthly increase'],
+    [['After year 1','$200.00'],['After year 2','$100.00']], ['*',140], [1]);
+
+  for (const [t, body] of CLAUSES) { h(t); for (const x of (Array.isArray(body) ? body : [body])) p(x); }
+
+  h('Early Termination of Lease');
+  p('TENANT has the right to terminate this lease at any time during the term by paying a termination fee of ', BM(d.term,'Termination fee'), ' in advance.');
+  h('Radon Gas Disclosure');
+  p({b:'RADON GAS: '}, 'Radon is a naturally occurring radioactive gas that, when it has accumulated in a building in sufficient quantities, may present health risks to persons who are exposed to it over time. Levels of radon that exceed federal and state guidelines have been found in buildings in Florida. Additional information regarding radon and radon testing may be obtained from your county health department.');
+  h('Lead-Based Paint');
+  p(d.lead === 'after' ? 'The property was built in 1978 or later.' :
+    'The property was built before 1978. A signed Lead-Based Paint Disclosure form is attached, and TENANT has received the EPA pamphlet “Protect Your Family From Lead in Your Home.”');
+
+  h('Contact Information for Notices');
+  const rows = [['LANDLORD: Gilbert Valdez', EMAIL, PHONE],
+    [['TENANT: ', B(d.t1,'Tenant 1 name')], d.t1e, d.t1p]];
+  if (d.t2) rows.push([['TENANT: ', {b:d.t2}], d.t2e, d.t2p]);
+  tbl(['Party','Email','Phone'], rows, ['*','*',95]);
+  p({b:'Failure to comply with the terms of this agreement can be cause for termination of the lease and grounds for eviction.'});
+
+  out.push({k:'s', label:'Gilbert Valdez, LANDLORD'});
+  out.push({k:'s', label:`${d.t1 || 'Tenant'}, TENANT`});
+  if (d.t2) out.push({k:'s', label:`${d.t2}, TENANT`});
+  return out;
+}
+
+// ---- HTML preview ----
+const runsHTML = rs => (Array.isArray(rs) ? rs : [rs]).flat().map(r =>
+  r == null || r === '' ? '' : typeof r === 'string' ? esc(r) : r.b != null ? `<b>${esc(r.b)}</b>` : `<span class="miss">[${esc(r.m)}]</span>`).join('');
+function toHTML(blocks) {
+  return blocks.map(x => {
+    if (x.k === 'c') return `<p class="c ${x.cls||''}">${esc(x.text)}</p>`;
+    if (x.k === 'h') return `<h3>${esc(x.text)}</h3>`;
+    if (x.k === 'p') return `<p>${runsHTML(x.runs)}</p>`;
+    if (x.k === 't') return `<table><tr>${x.head.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${x.rows.map(r=>`<tr>${r.map((c,i)=>`<td${x.right.includes(i)?' class="n"':''}>${runsHTML(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+    if (x.k === 's') return `<div class="sig"><div>Signature — ${esc(x.label)}</div><div>Date</div></div>`;
+    return '';
+  }).join('');
+}
+
+// ---- PDF ----
+const runsPDF = rs => (Array.isArray(rs) ? rs : [rs]).flat().filter(r => r != null && r !== '').map(r =>
+  typeof r === 'string' ? r : r.b != null ? {text: r.b, bold: true} : {text: `[${r.m}]`});
+function toPDF(blocks) {
+  const content = blocks.map(x => {
+    if (x.k === 'c') return {text: x.text, alignment:'center', fontSize: x.cls==='big'?14: x.cls==='mid'?13:10.5, bold: x.cls==='big', decoration: x.cls==='big'?'underline':undefined, margin:[0,0,0, x.cls==='mid'?14:0]};
+    if (x.k === 'h') return {text: x.text, bold: true, fontSize: 11.5, margin:[0,8,0,3], headlineLevel: 1};
+    if (x.k === 'p') return {text: runsPDF(x.runs), alignment:'justify', margin:[0,0,0,6]};
+    if (x.k === 't') return {table: {headerRows: 1, widths: x.widths, dontBreakRows: true,
+        body: [x.head.map(c => ({text:c, bold:true, fillColor:'#eeeeee'})), ...x.rows.map(r => r.map((c,i) => ({text: runsPDF(c), alignment: x.right.includes(i)?'right':'left'})))]},
+      layout: {hLineColor:'#999999', vLineColor:'#999999', hLineWidth:()=>0.6, vLineWidth:()=>0.6, paddingTop:()=>3, paddingBottom:()=>3},
+      fontSize: 9.5, margin:[0,2,0,8], unbreakable: true};
+    if (x.k === 's') return {columns: [
+        {width: 300, stack: [{canvas:[{type:'line',x1:0,y1:0,x2:300,y2:0,lineWidth:0.7}]}, {text:`Signature — ${x.label}`, fontSize:9, margin:[0,2,0,0]}]},
+        {width: 130, stack: [{canvas:[{type:'line',x1:0,y1:0,x2:130,y2:0,lineWidth:0.7}]}, {text:'Date', fontSize:9, margin:[0,2,0,0]}]}],
+      columnGap: 30, margin:[0,30,0,0], unbreakable: true};
+  });
+  return {
+    pageSize: 'LETTER', pageMargins: [54, 50, 54, 54],
+    defaultStyle: {font: 'Roboto', fontSize: 10, lineHeight: 1.2},
+    content,
+    // keep a heading with the text that follows it
+    pageBreakBefore: (node, after) => node.headlineLevel === 1 && after.length > 0 && after[0].startPosition &&
+      after[0].pageNumbers.length === 1 && after[0].pageNumbers[0] !== node.pageNumbers[0],
+    footer: (cur, total) => ({text: `Tenant initials: ______  ______          Page ${cur} of ${total}`, alignment:'center', fontSize: 8, margin:[0,18,0,0]}),
+    info: {title: 'Rental Lease Agreement', author: 'Gilbert Valdez'},
+  };
+}
+
+function render() {
+  const d = read();
+  $('sum').innerHTML = d.rent == null ? '<div>Enter the monthly rent to see the totals.</div>' :
+    `<div><span>First month</span><span>${money(d.rent)}</span></div><div><span>Last month</span><span>${money(d.rent)}</span></div><div><span>Deposit</span><span>${d.dep==null?'—':money(d.dep)}</span></div><div class="tot"><span>Due at signing</span><span>${d.due==null?'—':money(d.due)}</span></div><div><span>Total for 12 months</span><span>${money(d.rent*12)}</span></div>`;
+  $('doc').innerHTML = toHTML(lease(d));
+  return d;
+}
+
+function missing(d) {
+  return [!d.prop&&'property', !d.start&&'start date', !d.end&&'end date', !d.signed&&'agreement date',
+    d.rent==null&&'monthly rent', d.dep==null&&'deposit', d.term==null&&'termination fee', !d.t1&&'tenant name'].filter(Boolean);
+}
+const status = (msg, cls='') => { $('status').textContent = msg; $('status').className = 'status ' + cls; };
+
+$('f').addEventListener('input', () => { render(); status(''); });
+$('f').addEventListener('change', render);
+
+let downloads = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(x => { downloads = x; }).catch(() => {});
+}
+
+$('dl').addEventListener('click', () => {
+  const d = render();
+  const miss = missing(d);
+  if (miss.length) { status('Still needed: ' + miss.join(', ') + '.', 'warn'); return; }
+  if (!window.pdfMake) { status('The PDF maker did not load. Check your connection and reload the page.', 'warn'); return; }
+  const safe = s => s.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, ' ');
+  const filename = `Lease - ${safe(d.t1)} - ${safe(d.prop.split(',')[0])}.pdf`;
+  $('dl').disabled = true; status('Building PDF…');
+  window.pdfMake.createPdf(toPDF(lease(d))).getBlob(blob => {
+    const done = () => { $('dl').disabled = false; };
+    if (downloads) {
+      downloads.save({filename, data: blob})
+        .then(() => status('PDF saved. Upload it to SignWell to send for signatures.', 'ok'))
+        .catch(e => status(e && e.code === 'declined' ? 'Download cancelled.' : 'Could not save the PDF here. Try opening this page in a browser on a computer.', 'warn'))
+        .finally(done);
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      status('PDF downloaded. Upload it to SignWell to send for signatures.', 'ok'); done();
+    }
+  });
+});
+
+$('reset').addEventListener('click', () => {
+  $('f').reset(); depTouched = termTouched = endTouched = false;
+  $('signed').value = iso(new Date()); render(); status('');
+});
+render();
+}
+</script>
+</body>
+</html>
