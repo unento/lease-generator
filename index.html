@@ -117,7 +117,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
       <label><input type="radio" name="lead" value="after" checked> Built in 1978 or later</label>
       <label><input type="radio" name="lead" value="before"> Built before 1978 (lead paint form needed)</label>
     </div>
-    <label for="co">Company name (optional)</label><input type="text" id="co" placeholder="Leave blank to use Gilbert Valdez">
+    <label for="co">Company name (optional)</label><input type="text" id="co" placeholder="Leave blank to use Gilbert G Valdez">
   </fieldset>
 
   <div class="actions">
@@ -137,7 +137,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
 <script>
 {
-const LANDLORD = 'GILBERT VALDEZ', PHONE = '(954) 531-8691', EMAIL = 'gilbertgvg7@comcast.net';
+const LANDLORD = 'Gilbert G Valdez', PHONE = '(954) 531-8691', EMAIL = 'gilbertgvg7@comcast.net';
 const UTILS = ['Water','Gas','Electricity','Pest control','Sewage','Garbage','Parking','Lawn care'];
 const CLAUSES = [
   ['Noise/Disturbances','The property shall be used by TENANT as a residence only. TENANT shall not engage in any business, or in any unsafe activity that may increase the chance of damage to the property. TENANT agrees not to cause any disturbance of the peace or to allow any of their guests or invitees to cause any disturbance. In addition, TENANT agrees not to allow any waste of utilities or any loitering on the premises by any of their guests or members of their household.'],
@@ -274,13 +274,13 @@ function lease(d) {
     'The property was built before 1978. A signed Lead-Based Paint Disclosure form is attached, and TENANT has received the EPA pamphlet “Protect Your Family From Lead in Your Home.”');
 
   h('Contact Information for Notices');
-  const rows = [['LANDLORD: Gilbert Valdez', EMAIL, PHONE],
+  const rows = [['LANDLORD: Gilbert G Valdez', EMAIL, PHONE],
     [['TENANT: ', B(d.t1,'Tenant 1 name')], d.t1e, d.t1p]];
   if (d.t2) rows.push([['TENANT: ', {b:d.t2}], d.t2e, d.t2p]);
   tbl(['Party','Email','Phone'], rows, ['*','*',95]);
   p({b:'Failure to comply with the terms of this agreement can be cause for termination of the lease and grounds for eviction.'});
 
-  out.push({k:'s', label:'Gilbert Valdez, LANDLORD'});
+  out.push({k:'s', label:'Gilbert G Valdez, LANDLORD'});
   out.push({k:'s', label:`${d.t1 || 'Tenant'}, TENANT`});
   if (d.t2) out.push({k:'s', label:`${d.t2}, TENANT`});
   return out;
@@ -325,7 +325,7 @@ function toPDF(blocks) {
     pageBreakBefore: (node, after) => node.headlineLevel === 1 && after.length > 0 && after[0].startPosition &&
       after[0].pageNumbers.length === 1 && after[0].pageNumbers[0] !== node.pageNumbers[0],
     footer: (cur, total) => ({text: `Tenant initials: ______  ______          Page ${cur} of ${total}`, alignment:'center', fontSize: 8, margin:[0,18,0,0]}),
-    info: {title: 'Rental Lease Agreement', author: 'Gilbert Valdez'},
+    info: {title: 'Rental Lease Agreement', author: 'Gilbert G Valdez'},
   };
 }
 
